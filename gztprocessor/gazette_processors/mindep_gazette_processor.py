@@ -7,9 +7,11 @@ import gztprocessor.database_handlers.transaction_database_handler as trans_data
 
 mindep_state_manager = MindepStateManager()
 
+
 # TODO: resolve issue https://github.com/LDFLK/gztprocessor/issues/4
 # Currently the processor identifies a department that wasn't in previous gov's latest state as a new department assuming that all departments are always assigned to some portfolio at any given moment.
-def get_ministry_where_department_was_before(department_name: str, gazette_number: str, date_str: str
+def get_ministry_where_department_was_before(
+    department_name: str, gazette_number: str, date_str: str
 ) -> str:
     """
     Get the ministry where a department was before the current initial gazette.
@@ -18,8 +20,10 @@ def get_ministry_where_department_was_before(department_name: str, gazette_numbe
     try:
         with get_connection() as conn:
             cur = conn.cursor()
-            prev_gazette_number, prev_date = mindep_state_manager.get_latest_state_info(cur, gazette_number, date_str)
-    
+            prev_gazette_number, prev_date = mindep_state_manager.get_latest_state_info(
+                cur, gazette_number, date_str
+            )
+
             cur.execute(
                 """
                 SELECT m.name FROM department d
@@ -32,30 +36,51 @@ def get_ministry_where_department_was_before(department_name: str, gazette_numbe
             if result:
                 return result[0]
             else:
-                print(f"⚠️ Department '{department_name}' not found in previous gazette {prev_gazette_number} on {prev_date}")
+                print(
+                    f"⚠️ Department '{department_name}' not found in previous gazette {prev_gazette_number} on {prev_date}"
+                )
                 return None
     except Exception as e:
         print(f"❗ Error fetching previous ministry for {department_name}: {e}")
         return None
 
-def extract_initial_gazette_data(gazette_number: str, date_str: str, data: dict) -> dict:
+
+def extract_initial_gazette_data(
+    gazette_number: str, date_str: str, data: dict
+) -> dict:
     ministries = data.get("ministers", [])
     if not ministries:
         raise ValueError(
             f"No ministries found in input file for gazette {gazette_number} on {date_str}"
         )
 
+    # Check if there is a previous gazette
+    try:
+        with get_connection() as conn:
+            cur = conn.cursor()
+            prev_gazette_number, prev_date = mindep_state_manager.get_latest_state_info(
+                cur, gazette_number, date_str
+            )
+            has_prev_gazette = prev_gazette_number is not None
+    except Exception as e:
+        print(f"❗ Error checking previous gazette: {e}")
+        has_prev_gazette = False
+
     # Iterate through ministries and attach previous ministry info
     for ministry in ministries:
         updated_departments = []
         for department in ministry.get("departments", []):
-            previous_ministry = get_ministry_where_department_was_before(
-                department, gazette_number, date_str
+            if has_prev_gazette:
+                previous_ministry = get_ministry_where_department_was_before(
+                    department, gazette_number, date_str
+                )
+            else:
+                # First gazette → no previous ministry
+                previous_ministry = None
+
+            updated_departments.append(
+                {"name": department, "previous_ministry": previous_ministry}
             )
-            updated_departments.append({
-                "name": department,
-                "previous_ministry": previous_ministry
-            })
         # Replace string list with enriched department dicts
         ministry["departments"] = updated_departments
 
@@ -64,12 +89,11 @@ def extract_initial_gazette_data(gazette_number: str, date_str: str, data: dict)
 
 # TODO: Resolve this issue for renames: https://github.com/zaeema-n/orgchart_nexoan/issues/11#issue-3238949430
 
+
 def extract_column_II_department_changes(data: dict) -> tuple[list[dict], list[dict]]:
     if "ADD" not in data or "OMIT" not in data:
-        raise ValueError(
-            f"Not an amendment gazette: missing ADD or OMIT"
-        )
-       
+        raise ValueError(f"Not an amendment gazette: missing ADD or OMIT")
+
     # Now extract entries where affected_column == "II"
     adds = [e for e in data["ADD"] if e.get("affected_column") == "II"]
     omits = [e for e in data["OMIT"] if e.get("affected_column") == "II"]
@@ -129,18 +153,25 @@ def extract_column_II_department_changes(data: dict) -> tuple[list[dict], list[d
     return added_departments, removed_departments_raw
 
 
-def resolve_omitted_items(removed_departments_raw: list[dict], gazette_number: str, date_str: str) -> list[dict]:
+def resolve_omitted_items(
+    removed_departments_raw: list[dict], gazette_number: str, date_str: str
+) -> list[dict]:
     resolved = []
     try:
         with get_connection() as conn:
             cur = conn.cursor()
-            prev_gazette_number, prev_date = mindep_state_manager.get_latest_state_info(cur, gazette_number, date_str)
+            prev_gazette_number, prev_date = mindep_state_manager.get_latest_state_info(
+                cur, gazette_number, date_str
+            )
 
             for entry in removed_departments_raw:
                 ministry = entry["ministry_name"]
-            
+
                 # Select ministry id for the previous gazette_number and date
-                cur.execute("SELECT id FROM ministry WHERE name = %s AND gazette_number = %s AND date = %s", (ministry, prev_gazette_number, prev_date))
+                cur.execute(
+                    "SELECT id FROM ministry WHERE name = %s AND gazette_number = %s AND date = %s",
+                    (ministry, prev_gazette_number, prev_date),
+                )
                 result = cur.fetchone()
                 if not result:
                     print(
@@ -220,7 +251,9 @@ def classify_department_changes(added: list[dict], removed: list[dict]) -> dict:
                 }
             )
             processed.add(dept)
-            print(f"- MOVE detected: {to_entry['original_name']} from {from_min} → {to_entry['ministry']}")
+            print(
+                f"- MOVE detected: {to_entry['original_name']} from {from_min} → {to_entry['ministry']}"
+            )
 
     print("\n Remaining ADDs...")
     for dept, to_entry in added_map.items():
@@ -248,13 +281,8 @@ def classify_department_changes(added: list[dict], removed: list[dict]) -> dict:
             print(f"- TERMINATE: {dept.title()} from {from_min}")
 
     return {
-        "transactions": {
-            "moves": moves,
-            "adds": adds_list,
-            "terminates": terminates
-        }
+        "transactions": {"moves": moves, "adds": adds_list, "terminates": terminates}
     }
-
 
 
 def process_amendment_gazette(gazette_number: str, date_str: str, data) -> list[dict]:
@@ -262,7 +290,7 @@ def process_amendment_gazette(gazette_number: str, date_str: str, data) -> list[
         added, removed_raw = extract_column_II_department_changes(data)
     except ValueError as e:
         return {"error": f"Amendment Gazette file for {gazette_number}, not found."}
-    trans_database.create_record(gazette_number,"mindep","amendment", date_str)
+    trans_database.create_record(gazette_number, "mindep", "amendment", date_str)
     resolved_removed = resolve_omitted_items(removed_raw, gazette_number, date_str)
     transactions = classify_department_changes(added, resolved_removed)
 
