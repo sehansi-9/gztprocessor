@@ -9,24 +9,24 @@ def load_initial_state_to_db(gazette_number: str, date_str: str, ministries: lis
         cur = conn.cursor()
 
         # 1. Delete all ministries and departments for the incoming gazette_number and date_str
-        cur.execute("SELECT id FROM ministry WHERE gazette_number = ? AND date = ?", (gazette_number, date_str))
+        cur.execute("SELECT id FROM ministry WHERE gazette_number = %s AND date = %s", (gazette_number, date_str))
         ministry_ids = [r[0] for r in cur.fetchall()]
         if ministry_ids:
-            cur.execute("DELETE FROM department WHERE ministry_id IN ({})".format(",".join(["?"]*len(ministry_ids))), ministry_ids)
-            cur.execute("DELETE FROM ministry WHERE gazette_number = ? AND date = ?", (gazette_number, date_str))
+            cur.execute("DELETE FROM department WHERE ministry_id IN ({})".format(",".join(["%s"]*len(ministry_ids))), ministry_ids)
+            cur.execute("DELETE FROM ministry WHERE gazette_number = %s AND date = %s", (gazette_number, date_str))
 
         # 2. Insert the new initial state
         for ministry in ministries:
             cur.execute(
-                "INSERT INTO ministry (name, gazette_number, date) VALUES (?, ?, ?)",
+                "INSERT INTO ministry (name, gazette_number, date) VALUES (%s, %s, %s) RETURNING id",
                 (ministry["name"], gazette_number, date_str)
             )
-            ministry_id = cur.lastrowid
+            ministry_id = cur.fetchone()[0]
             position = 1
             for dept in ministry["departments"]:
                 dept = dept["name"]
                 cur.execute(
-                    "INSERT INTO department (name, ministry_id, position, gazette_number, date) VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO department (name, ministry_id, position, gazette_number, date) VALUES (%s, %s, %s, %s, %s)",
                     (dept, ministry_id, position, gazette_number, date_str)
                 )
                 position += 1
@@ -78,7 +78,7 @@ def apply_transactions_to_db(gazette_number: str, date_str: str, transactions: d
             SELECT m.name, d.name
             FROM ministry m
             JOIN department d ON m.id = d.ministry_id
-            WHERE m.gazette_number = ? AND m.date = ? AND d.gazette_number = ? AND d.date = ?
+            WHERE m.gazette_number = %s AND m.date = %s AND d.gazette_number = %s AND d.date = %s
             ORDER BY m.id, d.position
             """,
             (latest_gazette, latest_date, latest_gazette, latest_date)
@@ -123,11 +123,11 @@ def apply_transactions_to_db(gazette_number: str, date_str: str, transactions: d
                     ministry_depts[from_min].remove(dept)
 
         # 4. Delete all ministries and departments for the incoming gazette_number and date_str
-        cur.execute("SELECT id FROM ministry WHERE gazette_number = ? AND date = ?", (gazette_number, date_str))
+        cur.execute("SELECT id FROM ministry WHERE gazette_number = %s AND date = %s", (gazette_number, date_str))
         ministry_ids = [r[0] for r in cur.fetchall()]
         if ministry_ids:
-            cur.execute("DELETE FROM department WHERE ministry_id IN ({})".format(",".join(["?"]*len(ministry_ids))), ministry_ids)
-            cur.execute("DELETE FROM ministry WHERE gazette_number = ? AND date = ?", (gazette_number, date_str))
+            cur.execute("DELETE FROM department WHERE ministry_id IN ({})".format(",".join(["%s"]*len(ministry_ids))), ministry_ids)
+            cur.execute("DELETE FROM ministry WHERE gazette_number = %s AND date = %s", (gazette_number, date_str))
 
         # 5. Insert the new state
         ministry_id_map = {}
@@ -135,14 +135,14 @@ def apply_transactions_to_db(gazette_number: str, date_str: str, transactions: d
             if not ministry_name or not departments:
                 continue  # skip empty ministries
             cur.execute(
-                "INSERT INTO ministry (name, gazette_number, date) VALUES (?, ?, ?)",
+                "INSERT INTO ministry (name, gazette_number, date) VALUES (%s, %s, %s) RETURNING id",
                 (ministry_name, gazette_number, date_str)
             )
-            ministry_id = cur.lastrowid
+            ministry_id = cur.fetchone()[0]
             ministry_id_map[ministry_name] = ministry_id
             for idx, dept_name in enumerate(departments, start=1):
                 cur.execute(
-                    "INSERT INTO department (name, ministry_id, position, gazette_number, date) VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO department (name, ministry_id, position, gazette_number, date) VALUES (%s, %s, %s, %s, %s)",
                     (dept_name, ministry_id, idx, gazette_number, date_str)
                 )
 

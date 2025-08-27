@@ -1,14 +1,23 @@
+import psycopg2
 from pathlib import Path
-import sqlite3
+import os
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = BASE_DIR / "person.db"
 SCHEMA_PATH = BASE_DIR / "schemas" / "person_schema.sql"
 
-def get_connection():
-    return sqlite3.connect(DB_PATH)
+# Load environment variables
+load_dotenv()
+DB_URL = os.getenv("DB_URL")
+if not DB_URL:
+    raise ValueError("DB_URL environment variable is not set!")
 
-def init_db():
+def get_connection():
+    return psycopg2.connect(DB_URL)
+
+def init_db(schema_path=SCHEMA_PATH):
     with get_connection() as conn:
-        with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
-            conn.executescript(f.read())
+        with conn.cursor() as cur:
+            with open(schema_path, "r", encoding="utf-8") as f:
+                cur.execute(f.read())
+        conn.commit()

@@ -27,7 +27,7 @@ class PersonStateManager(AbstractStateManager):
         cur.execute(
             """
             SELECT gazette_number, date FROM person
-            WHERE (date < ? OR (date = ? AND gazette_number < ?))
+            WHERE (date < %s OR (date = %s AND gazette_number < %s))
             ORDER BY date DESC, gazette_number DESC LIMIT 1
             """,
             (date_str, date_str, gazette_number),
@@ -39,7 +39,7 @@ class PersonStateManager(AbstractStateManager):
 
     def get_gazette_numbers_for_date(self, cur, date_str: str) -> list[str]:
         cur.execute(
-            "SELECT gazette_number FROM person WHERE date = ? GROUP BY gazette_number",
+            "SELECT gazette_number FROM person WHERE date = %s GROUP BY gazette_number",
             (date_str,),
         )
         return [row[0] for row in cur.fetchall()]
@@ -47,12 +47,12 @@ class PersonStateManager(AbstractStateManager):
     def _get_state_from_db(self, cur, gazette_number: str, date_str: str) -> dict:
         snapshot = {"persons": []}
         cur.execute(
-            "SELECT id, name FROM person WHERE gazette_number = ? AND date = ? ORDER BY id ASC",
+            "SELECT id, name FROM person WHERE gazette_number = %s AND date = %s ORDER BY id ASC",
             (gazette_number, date_str),
         )
         for person_id, person_name in cur.fetchall():
             cur.execute(
-                "SELECT name, position FROM portfolio WHERE person_id = ? AND gazette_number = ? AND date = ? ORDER BY id ASC",
+                "SELECT name, position FROM portfolio WHERE person_id = %s AND gazette_number = %s AND date = %s ORDER BY id ASC",
                 (person_id, gazette_number, date_str),
             )
             portfolios = [
@@ -72,8 +72,8 @@ class PersonStateManager(AbstractStateManager):
             SELECT gazette_number, date 
             FROM person
             WHERE 
-              date >= ? 
-              AND date <= ?
+              date >= %s 
+              AND date <= %s
             GROUP BY gazette_number, date
             ORDER BY date ASC
         """,

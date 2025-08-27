@@ -7,9 +7,9 @@ def create_record(gazette_number: str, gazette_type: str, gazette_format: str, g
         cur.execute(
             """
             INSERT INTO transactions (gazette_number, gazette_type, gazette_format, gazette_date)
-            SELECT ?, ?, ?, ?
+            SELECT %s, %s, %s, %s
             WHERE NOT EXISTS (
-                SELECT 1 FROM transactions WHERE gazette_number = ?
+                SELECT 1 FROM transactions WHERE gazette_number = %s
             )
             """,
             (gazette_number, gazette_type, gazette_format, gazette_date, gazette_number)
@@ -22,7 +22,7 @@ def get_gazette_info(gazette_number: str):
     with get_connection() as conn:
         cur = conn.cursor()
         cur.execute(
-            "SELECT gazette_type, gazette_format FROM transactions WHERE gazette_number = ?",
+            "SELECT gazette_type, gazette_format FROM transactions WHERE gazette_number = %s",
             (gazette_number,)
         )
         row = cur.fetchone()
@@ -34,7 +34,7 @@ def save_transactions(gazette_number: str, data_json: dict):
         cur = conn.cursor()
         cur.execute(
             """
-            UPDATE transactions SET transactions = ? WHERE gazette_number = ?
+            UPDATE transactions SET transactions = %s WHERE gazette_number = %s
             """,
             (json.dumps(data_json), gazette_number)
         )
@@ -44,13 +44,13 @@ def get_saved_transactions(gazette_number: str):
     with get_connection() as conn:
         cur = conn.cursor()
         cur.execute(
-            "SELECT transactions FROM transactions WHERE gazette_number = ?",
+            "SELECT transactions FROM transactions WHERE gazette_number = %s",
             (gazette_number,)
         )
         row = cur.fetchone()
         if not row or row[0] is None:
             return {"transactions": [], "moves": []}
-        return json.loads(row[0])  # Now returns entire saved object with transactions and moves
+        return row[0] # Now returns entire saved object with transactions and moves
 
 def get_gazettes_by_president(gazette_type: str, from_date: str, to_date: str):
     with get_connection() as conn:
@@ -59,9 +59,9 @@ def get_gazettes_by_president(gazette_type: str, from_date: str, to_date: str):
             """
             SELECT gazette_number, gazette_date, warning, gazette_format
             FROM transactions 
-            WHERE gazette_type = ? 
-              AND gazette_date >= ? 
-              AND gazette_date <= ?
+            WHERE gazette_type = %s 
+              AND gazette_date >= %s 
+              AND gazette_date <= %s
             ORDER BY gazette_date, gazette_number
             """,
             (gazette_type, from_date, to_date)
@@ -81,8 +81,8 @@ def set_warning(gazette_number: str, warning: bool):
         cur.execute(
             """
             UPDATE transactions
-            SET warning = ?
-            WHERE gazette_number = ?
+            SET warning = %s
+            WHERE gazette_number = %s
             """,
             (1 if warning else 0, gazette_number)
         )

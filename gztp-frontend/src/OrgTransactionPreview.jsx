@@ -7,6 +7,7 @@ import { refreshOrgGazette, fetchOrgDraft, saveOrgDraft } from './shared/transac
 import { commitMindepInitial, commitMindepAmendment } from './shared/api';
 import { buildOrgInitialPayload, buildOrgAmendmentPayload } from './shared/validators';
 import { Toolbar } from './shared/ui';
+import CircularProgress from '@mui/material/CircularProgress';
 
 
 const TransactionPreview = ({
@@ -23,7 +24,7 @@ const TransactionPreview = ({
     onGazetteCommitted,
 }) => {
     const [committing, setCommitting] = useState(false);
-
+    const [fetching, setFetching] = useState(false);
     // Track which ministers are expanded (show departments)
     const [expandedMinisters, setExpandedMinisters] = useState(() => {
         return transactions.reduce((acc, _, i) => {
@@ -73,10 +74,14 @@ const TransactionPreview = ({
 
     const handleRefresh = async () => {
         try {
+            setFetching(true);
             await refreshOrgGazette({ selectedGazetteFormat, gazette, data, selectedPresidentIndex, selectedGazetteIndex, setData });
         } catch (error) {
             console.error('Error refetching gazette:', error);
             alert('❌ Failed to refetch gazette. Check the console for details.');
+        }
+        finally {
+            setFetching(false);
         }
     };
 
@@ -304,6 +309,19 @@ const TransactionPreview = ({
                 scope="mindep"
             />
 
+            {fetching && transactions.length === 0 && adds.length === 0 && terminates.length === 0 && moves.length === 0 && (
+                <Box
+                    sx={{
+                        mt: 4,
+                        display: "flex",
+                        justifyContent: "center",
+                        alignItems: "center",
+                    }}
+                >
+                    <CircularProgress />
+                </Box>
+            )}
+
 
             {transactions.length > 0 && selectedGazetteFormat == 'initial' && (
                 <InitialPreview
@@ -315,6 +333,7 @@ const TransactionPreview = ({
                     moveList={moves}
                     handleApproveCommit={handleApproveCommit}
                     committing={committing}
+                    fetching={fetching}
                 />
 
             )}
@@ -350,6 +369,7 @@ const TransactionPreview = ({
                             }
                         }}
                         committing={committing}
+                        fetching={fetching}
                     />
                 )}
 

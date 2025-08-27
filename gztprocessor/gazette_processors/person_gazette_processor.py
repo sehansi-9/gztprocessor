@@ -39,7 +39,7 @@ def get_fuzzy_matches_for_ministry(ministry_name: str, gazette_number: str, date
             SELECT portfolio.name, portfolio.position, person.name
             FROM portfolio
             LEFT JOIN person ON portfolio.person_id = person.id
-            WHERE portfolio.gazette_number = ? AND portfolio.date = ?
+            WHERE portfolio.gazette_number = %s AND portfolio.date = %s
             """,
             (prev_gazette, prev_date)
         )

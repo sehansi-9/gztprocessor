@@ -19,12 +19,12 @@ def get_ministry_where_department_was_before(department_name: str, gazette_numbe
         with get_connection() as conn:
             cur = conn.cursor()
             prev_gazette_number, prev_date = mindep_state_manager.get_latest_state_info(cur, gazette_number, date_str)
-
+    
             cur.execute(
                 """
                 SELECT m.name FROM department d
                 JOIN ministry m ON d.ministry_id = m.id
-                WHERE d.name = ? AND m.gazette_number = ? AND m.date = ?
+                WHERE d.name = %s AND m.gazette_number = %s AND m.date = %s
                 """,
                 (department_name, prev_gazette_number, prev_date),
             )
@@ -140,7 +140,7 @@ def resolve_omitted_items(removed_departments_raw: list[dict], gazette_number: s
                 ministry = entry["ministry_name"]
             
                 # Select ministry id for the previous gazette_number and date
-                cur.execute("SELECT id FROM ministry WHERE name = ? AND gazette_number = ? AND date = ?", (ministry, prev_gazette_number, prev_date))
+                cur.execute("SELECT id FROM ministry WHERE name = %s AND gazette_number = %s AND date = %s", (ministry, prev_gazette_number, prev_date))
                 result = cur.fetchone()
                 if not result:
                     print(
@@ -154,7 +154,7 @@ def resolve_omitted_items(removed_departments_raw: list[dict], gazette_number: s
                         cur.execute(
                             """
                             SELECT name FROM department
-                            WHERE ministry_id = ? AND position = ? AND gazette_number = ? AND date = ?
+                            WHERE ministry_id = %s AND position = %s AND gazette_number = %s AND date = ?
                             """,
                             (ministry_id, pos, prev_gazette_number, prev_date),
                         )

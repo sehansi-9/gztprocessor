@@ -12,6 +12,7 @@ import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
+import { CircularProgress } from "@mui/material";
 
 export default function InitialPreview({
   transactions,
@@ -22,10 +23,31 @@ export default function InitialPreview({
   moveList,
   handleApproveCommit,
   committing,
+  fetching,
 }) {
   return (
-    <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3 }}>
-      <Box sx={{ display: "flex", flexDirection: "row", gap: 5 }}>
+    <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, position: "relative" }}>
+
+      <Box sx={{ display: "flex", flexDirection: "row", gap: 5, }}>
+        {fetching && (
+          <Box
+            sx={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              bgcolor: "rgba(255,255,255,0.7)", // semi-transparent
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 10,
+              borderRadius: 3,
+            }}
+          >
+            <CircularProgress />
+          </Box>
+        )}
         <Box sx={{ flex: 1 }}>
           {transactions.map((min, idx) => (
             <Box

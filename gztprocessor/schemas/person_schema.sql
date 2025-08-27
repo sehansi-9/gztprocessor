@@ -2,14 +2,14 @@ DROP TABLE IF EXISTS portfolio;
 DROP TABLE IF EXISTS person;
 
 CREATE TABLE person (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     gazette_number TEXT NOT NULL,
     date TEXT NOT NULL
 );
 
 CREATE TABLE portfolio (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     position TEXT NOT NULL,
     person_id INTEGER, 

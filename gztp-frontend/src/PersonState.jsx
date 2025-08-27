@@ -8,6 +8,7 @@ import { refreshPersonGazette, fetchPersonDraft, savePersonDraft } from './share
 import { fetchGazettesMeta, loadScopeState, handleGazetteCommittedShared, deriveLatestUpdatedState, handleFetchPrevious } from './shared/state';
 import { SearchBar, CollapsibleSection, Toolbar } from './shared/ui';
 import { initialPresidentsData } from './shared/data';
+import CircularProgress from '@mui/material/CircularProgress';
 
 
 function highlightMatch(text, query) {
@@ -24,6 +25,7 @@ export default function PersonState() {
     const [loading, setLoading] = useState(false);
     const [expanded, setExpanded] = useState(true);
     const [refreshFlag, setRefreshFlag] = useState(false);
+    const [fetching, setFetching] = useState(false);
     const [gazetteWarnings, setGazetteWarnings] = useState(() => {
         // Initially, no warnings
         return data.presidents[selectedPresidentIndex]?.gazettes?.map(() => false) || [];
@@ -122,12 +124,16 @@ export default function PersonState() {
     };
     const handleRefresh = async () => {
         try {
+            setFetching(true);
             const gazette = selectedPresident.gazettes[selectedGazetteIndex];
             await refreshPersonGazette({ gazette, data, selectedPresidentIndex, selectedGazetteIndex, setData });
         }
         catch (error) {
             console.error('Error refetching gazette:', error);
             alert('❌ Failed to refetch gazette. Check the console for details.');
+        }
+        finally {
+            setFetching(false);
         }
     };
 
@@ -369,6 +375,19 @@ export default function PersonState() {
                             scope="person"
                         />
 
+                         {fetching && selectedGazette.adds?.length === 0 && selectedGazette.moves?.length === 0 && selectedGazette.terminates?.length === 0 && (
+                                        <Box
+                                            sx={{
+                                                mt: 4,
+                                                display: "flex",
+                                                justifyContent: "center",
+                                                alignItems: "center",
+                                            }}
+                                        >
+                                            <CircularProgress />
+                                        </Box>
+                                    )}
+
                         {!(
                             (selectedGazette.adds?.length === 0) &&
                             (selectedGazette.moves?.length === 0) &&
@@ -385,6 +404,7 @@ export default function PersonState() {
                                     setRefreshFlag={setRefreshFlag}
                                     handleGazetteCommitted={handleGazetteCommitted}
                                     handleSave={handleSave}
+                                    fetching={fetching}
                                 />
                             )}
                     </Box>

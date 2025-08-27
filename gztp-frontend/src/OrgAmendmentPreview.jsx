@@ -1,6 +1,7 @@
 import { Paper, Box, Typography, TextField, IconButton, Button } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
+import { CircularProgress } from "@mui/material";
 
 const AmendmentPreview = ({
   adds,
@@ -10,7 +11,8 @@ const AmendmentPreview = ({
   handleAddSection,
   handleDeleteSection,
   handleApproveCommit,
-  committing
+  committing,
+  fetching
 }) => {
 
   const handleDissolveMove = (idx) => {
@@ -41,8 +43,26 @@ const AmendmentPreview = ({
 
   return (
     <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, mt: 3 }}>
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
-
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 3, position: "relative" }}>
+        {fetching && (
+          <Box
+            sx={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              bgcolor: "rgba(255,255,255,0.7)", // semi-transparent
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 10,
+              borderRadius: 3,
+            }}
+          >
+            <CircularProgress />
+          </Box>
+        )}
         {/* Adds Section */}
         <Box>
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import {Box,Paper,Typography,Button,Divider,TextField,Checkbox,FormControlLabel,IconButton,} from "@mui/material";
 import { Add as AddIcon, Remove as RemoveIcon } from "@mui/icons-material";
-import axios from 'axios';
 import { buildPersonPayload } from './shared/validators';
 import { commitPerson, saveTransactions } from "./shared/api";
+import { CircularProgress } from "@mui/material";
 
-export default function Person({ adds, moves, terminates, selectedGazetteIndex, selectedPresidentIndex, data, setData, setRefreshFlag, handleGazetteCommitted, handleSave }) {
+export default function Person({ adds, moves, terminates, selectedGazetteIndex, selectedPresidentIndex, data, setData, setRefreshFlag, handleGazetteCommitted, handleSave, fetching }) {
     // initialize with props if passed, else fallback to sampleTransactions
     const [transactions, setTransactions] = useState({
         adds,
@@ -406,11 +406,29 @@ export default function Person({ adds, moves, terminates, selectedGazetteIndex, 
 
 
     return (
-        <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3 }}>
+        <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3 , position: 'relative' }}>
             <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
                 Person Transactions
             </Typography>
-
+                    {fetching && (
+                      <Box
+                        sx={{
+                          position: "absolute",
+                          top: 0,
+                          left: 0,
+                          width: "100%",
+                          height: "100%",
+                          bgcolor: "rgba(255,255,255,0.7)", // semi-transparent
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          zIndex: 10,
+                          borderRadius: 3,
+                        }}
+                      >
+                        <CircularProgress />
+                      </Box>
+                    )}
             {/* Moves */}
             <Box sx={{ mb: 4 }}>
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

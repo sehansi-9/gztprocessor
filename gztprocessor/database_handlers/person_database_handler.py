@@ -13,11 +13,11 @@ def apply_transactions_to_db(gazette_number: str, date_str: str, transactions: d
         print(f" Applying transactions for gazette {gazette_number} on {date_str}")
 
         # 1. Remove any existing records for this gazette_number/date
-        cur.execute("SELECT id FROM person WHERE gazette_number = ? AND date = ?", (gazette_number, date_str))
+        cur.execute("SELECT id FROM person WHERE gazette_number = %s AND date = %s", (gazette_number, date_str))
         person_ids = [r[0] for r in cur.fetchall()]
         if person_ids:
-            cur.execute("DELETE FROM portfolio WHERE person_id IN ({})".format(",".join(["?"]*len(person_ids))), person_ids)
-            cur.execute("DELETE FROM person WHERE gazette_number = ? AND date = ?", (gazette_number, date_str))
+            cur.execute("DELETE FROM portfolio WHERE person_id IN ({})".format(",".join(["%s"]*len(person_ids))), person_ids)
+            cur.execute("DELETE FROM person WHERE gazette_number = %s AND date = %s", (gazette_number, date_str))
 
         # 2. Get the previous state (latest gazette_number/date before this one)
         try:
@@ -93,13 +93,13 @@ def apply_transactions_to_db(gazette_number: str, date_str: str, transactions: d
         # 4. Insert new state into person/portfolio with gazette_number/date
         for person in new_state.values():
             cur.execute(
-                "INSERT INTO person (name, gazette_number, date) VALUES (?, ?, ?)",
+                "INSERT INTO person (name, gazette_number, date) VALUES (%s, %s, %s) RETURNING id",
                 (person["person_name"], gazette_number, date_str)
             )
-            person_id = cur.lastrowid
+            person_id = cur.fetchone()[0]
             for pf in person["portfolios"]:
                 cur.execute(
-                    "INSERT INTO portfolio (name, position, person_id, gazette_number, date) VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO portfolio (name, position, person_id, gazette_number, date) VALUES (%s, %s, %s, %s, %s)",
                     (pf["name"], pf["position"], person_id, gazette_number, date_str)
                 )
 
