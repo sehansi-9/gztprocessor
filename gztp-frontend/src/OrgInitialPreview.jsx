@@ -1,18 +1,10 @@
 import {
-  Box,
-  Paper,
-  Typography,
-  TextField,
-  IconButton,
-  Button,
-  FormControlLabel,
-  Checkbox,
-} from "@mui/material";
-import AddIcon from "@mui/icons-material/Add";
-import RemoveIcon from "@mui/icons-material/Remove";
-import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
-import { CircularProgress } from "@mui/material";
+  Plus,
+  Minus,
+  ChevronDown,
+  ChevronRight,
+  X,
+} from "lucide-react";
 
 export default function InitialPreview({
   transactions,
@@ -26,313 +18,260 @@ export default function InitialPreview({
   fetching,
 }) {
   return (
-    <Paper sx={{ p: 3, borderRadius: 3, boxShadow: 3, position: "relative" }}>
+    <div className="relative bg-white rounded-2xl shadow-xl p-6">
+      {fetching && (
+        <div className="absolute inset-0 bg-white/70 flex items-center justify-center z-10 rounded-2xl">
+          <div className="animate-spin h-10 w-10 border-4 border-gray-300 border-t-blue-500 rounded-full" />
+        </div>
+      )}
 
-      <Box sx={{ display: "flex", flexDirection: "row", gap: 5, }}>
-        {fetching && (
-          <Box
-            sx={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              bgcolor: "rgba(255,255,255,0.7)", // semi-transparent
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 10,
-              borderRadius: 3,
-            }}
-          >
-            <CircularProgress />
-          </Box>
-        )}
-        <Box sx={{ flex: 1 }}>
+      <div className="flex flex-row gap-5">
+        <div className="flex-1">
           {transactions.map((min, idx) => (
-            <Box
+            <div
               key={idx}
-              mb={4}
-              sx={{
-                bgcolor: "#e3f2fd",
-                borderRadius: 2,
-                p: 3,
-                boxShadow: 2,
-                borderLeft: "6px solid #1976d2",
-              }}
+              className="mb-6 bg-blue-100 border-l-6 border-blue-500 p-6 rounded-2xl shadow-lg"
             >
-              {/* Minister header with toggle */}
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 1,
-                  mb: 2,
-                  cursor: "pointer",
-                  userSelect: "none",
-                }}
+              {/* Minister header */}
+              <div
+                className="flex items-center gap-2 mb-4 cursor-pointer select-none"
                 onClick={() => toggleMinister(idx)}
               >
                 {expandedMinisters[idx] ? (
-                  <KeyboardArrowDownIcon color="primary" />
+                  <ChevronDown className="text-blue-500" />
                 ) : (
-                  <KeyboardArrowRightIcon color="primary" />
+                  <ChevronRight className="text-blue-500" />
                 )}
-                <TextField
-                  label={`Minister ${idx + 1}`}
-                  variant="standard"
+
+                <input
+                  className="flex-1 px-4 py-2 rounded-lg font-semibold border focus:outline-none focus:ring-2 focus:ring-blue-500"
                   value={min.name}
-                  onChange={(e) => (onAction ? onAction('minister_name', { ministerIndex: idx, value: e.target.value }) : handleMinisterNameChange(idx, e.target.value))}
+                  onChange={(e) =>
+                    onAction &&
+                    onAction("minister_name", {
+                      ministerIndex: idx,
+                      value: e.target.value,
+                    })
+                  }
                   disabled={committing}
-                  fullWidth
-                  sx={{
-                    ml: 1,
-                    fontWeight: "bold",
-                    "& .MuiInputBase-input": { fontWeight: 600 },
-                  }}
+                  placeholder={`Minister ${idx + 1}`}
                 />
-                <IconButton
-                  size="small"
+
+                <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    onAction ? onAction('add_minister', { ministerIndex: idx }) : handleAddMinister(idx);
+                    onAction && onAction("add_minister", { ministerIndex: idx });
                   }}
                   disabled={committing}
-                  sx={{ border: "1px dashed #1976d2", color: "#1976d2" }}
-                  aria-label="Add Minister"
+                  className="p-1 border-2 border-dashed border-blue-500 text-blue-500 rounded hover:bg-blue-100 cursor-pointer"
                 >
-                  <AddIcon fontSize="small" />
-                </IconButton>
-                <IconButton
-                  size="small"
+                  <Plus size={16} />
+                </button>
+
+                <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    onAction ? onAction('delete_minister', { ministerIndex: idx }) : handleDeleteMinister(idx);
+                    onAction && onAction("delete_minister", { ministerIndex: idx });
                   }}
                   disabled={committing || transactions.length <= 1}
-                  sx={{ border: "1px dashed #d32f2f", color: "#d32f2f" }}
-                  aria-label="Remove Minister"
+                  className="p-1 border-2 border-dashed border-red-500 text-red-500 rounded hover:bg-red-100 cursor-pointer"
                 >
-                  <RemoveIcon fontSize="small" />
-                </IconButton>
-              </Box>
+                  <Minus size={16} />
+                </button>
+              </div>
 
-              {/* Departments, collapsible */}
+              {/* Departments */}
               {expandedMinisters[idx] && (
                 <>
-                  {(min.departments && min.departments.length > 0) ? (
+                  {min.departments && min.departments.length > 0 ? (
                     min.departments.map((dept, i) => (
-                      <Box
+                      <div
                         key={i}
-                        ml={3}
-                        mb={2}
-                        position="relative"
-                        sx={{
-                          bgcolor: "#f0f4c3",
-                          borderRadius: 2,
-                          p: 2,
-                          boxShadow: 1,
-                          borderLeft: "4px solid #afb42b",
-                        }}
+                        className="ml-6 mb-4 bg-yellow-100 border-l-4 border-yellow-500 p-4 rounded-xl shadow-md"
                       >
-                        <Box display="flex" alignItems="center" gap={1}>
-                          <TextField
-                            label={`Department ${i + 1}`}
-                            variant="standard"
+                        <div className="flex items-center gap-2">
+                          <input
+                            className="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500"
                             value={dept.name}
-                            onChange={(e) => (onAction ? onAction('dept_name', { ministerIndex: idx, deptIndex: i, value: e.target.value }) : handleDeptNameChange(idx, i, e.target.value))}
+                            onChange={(e) =>
+                              onAction &&
+                              onAction("dept_name", {
+                                ministerIndex: idx,
+                                deptIndex: i,
+                                value: e.target.value,
+                              })
+                            }
                             disabled={committing}
-                            fullWidth
+                            placeholder={`Department ${i + 1}`}
                           />
-                          <IconButton
-                            size="small"
-                            onClick={() => (onAction ? onAction('add_department', { ministerIndex: idx, deptIndex: i }) : handleAddDepartment(idx, i))}
-                            disabled={committing}
-                            sx={{ border: "1px dashed #afb42b", color: "#afb42b" }}
-                            aria-label="Add Department"
-                          >
-                            <AddIcon fontSize="small" />
-                          </IconButton>
-                          <IconButton
-                            size="small"
-                            onClick={() => (onAction ? onAction('delete_department', { ministerIndex: idx, deptIndex: i }) : handleDeleteDepartment(idx, i))}
-                            disabled={committing}
-                            sx={{ border: "1px dashed #d32f2f", color: "#d32f2f" }}
-                            aria-label="Remove Department"
-                          >
-                            <RemoveIcon fontSize="small" />
-                          </IconButton>
-                        </Box>
 
-                        {dept.show_previous_ministry ? (
-                          <Box
-                            display="flex"
-                            alignItems="center"
-                            gap={2}
-                            mt={1}
-                            sx={{ flexWrap: "wrap" }}
+                          <button
+                            onClick={() =>
+                              onAction &&
+                              onAction("add_department", {
+                                ministerIndex: idx,
+                                deptIndex: i,
+                              })
+                            }
+                            disabled={committing}
+                            className="p-1 border-2 border-dashed border-yellow-500 text-yellow-500 rounded hover:bg-yellow-100 cursor-pointer"
                           >
-                            <FormControlLabel
-                              control={
-                                <Checkbox
-                                  checked={isMoved(min.name, dept.name)}
-                                  onChange={() => (onAction ? onAction('toggle_move', { ministerName: min.name, departmentName: dept.name, previousMinistry: dept.previous_ministry }) : handleToggleMove(min.name, dept.name, dept.previous_ministry))}
-                                  disabled={
-                                    committing ||
-                                    !(dept.previous_ministry &&
-                                      dept.previous_ministry.trim())
-                                  }
-                                />
+                            <Plus size={16} />
+                          </button>
+
+                          <button
+                            onClick={() =>
+                              onAction &&
+                              onAction("delete_department", {
+                                ministerIndex: idx,
+                                deptIndex: i,
+                              })
+                            }
+                            disabled={committing}
+                            className="p-1 border-2 border-dashed border-red-500 text-red-500 rounded hover:bg-red-100 cursor-pointer"
+                          >
+                            <Minus size={16} />
+                          </button>
+                        </div>
+
+                        {/* Previous Ministry */}
+                        {dept.show_previous_ministry ? (
+                          <div className="flex flex-wrap items-center gap-3 mt-3">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                checked={isMoved(min.name, dept.name)}
+                                onChange={() =>
+                                  onAction &&
+                                  onAction("toggle_move", {
+                                    ministerName: min.name,
+                                    departmentName: dept.name,
+                                    previousMinistry: dept.previous_ministry,
+                                  })
+                                }
+                                disabled={
+                                  committing ||
+                                  !(dept.previous_ministry?.trim())
+                                }
+                                className="w-4 h-4 cursor-pointer"
+                              />
+
+                              <span className="font-medium text-sm min-w-[160px]">
+                                Mark as a move from previous
+                              </span>
+                            </div>
+
+                            <input
+                              className="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 w-48"
+                              value={dept.previous_ministry}
+                              onChange={(e) =>
+                                onAction &&
+                                onAction("previous_ministry", {
+                                  ministerIndex: idx,
+                                  deptIndex: i,
+                                  value: e.target.value,
+                                })
                               }
-                              label={
-                                <Box
-                                  sx={{
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: 1,
-                                    flexWrap: "wrap",
-                                  }}
-                                >
-                                  <Typography
-                                    variant="body2"
-                                    sx={{ minWidth: 160, fontWeight: 500 }}
-                                  >
-                                    Mark as a move from previous
-                                  </Typography>
-                                  <TextField
-                                    variant="standard"
-                                    value={dept.previous_ministry}
-                                    onChange={(e) => (onAction ? onAction('previous_ministry', { ministerIndex: idx, deptIndex: i, value: e.target.value }) : handlePreviousMinistryChange(idx, i, e.target.value))}
-                                    disabled={committing}
-                                    size="small"
-                                    sx={{ width: "180px" }}
-                                  />
-                                </Box>
-                              }
+                              disabled={committing}
+                              placeholder="Previous ministry"
                             />
-                            <Button
-                              onClick={() => (onAction ? onAction('remove_previous_ministry_field', { ministerIndex: idx, deptIndex: i }) : handleRemovePreviousMinistry(idx, i))}
-                              size="small"
-                              color="error"
+
+                            <button
+                              onClick={() =>
+                                onAction &&
+                                onAction("remove_previous_ministry_field", {
+                                  ministerIndex: idx,
+                                  deptIndex: i,
+                                })
+                              }
+                              className="text-red-600 text-sm hover:underline cursor-pointer"
                               disabled={committing}
                             >
                               Remove
-                            </Button>
-                          </Box>
+                            </button>
+                          </div>
                         ) : (
-                          <Button
-                            onClick={() => (onAction ? onAction('add_previous_ministry_field', { ministerIndex: idx, deptIndex: i }) : handleAddPreviousMinistry(idx, i))}
-                            size="small"
-                            sx={{ mt: 1 }}
+                          <button
+                            onClick={() =>
+                              onAction &&
+                              onAction("add_previous_ministry_field", {
+                                ministerIndex: idx,
+                                deptIndex: i,
+                              })
+                            }
                             disabled={committing}
+                            className="flex items-center text-sm text-blue-600 mt-2 hover:underline cursor-pointer gap-1"
                           >
-                            ➕ Add Previous Ministry
-                          </Button>
+                            <Plus size={16} />
+                            <span>Add Previous Ministry</span>
+                          </button>
                         )}
-                      </Box>
+                      </div>
                     ))
                   ) : (
-                    <Box
-                      ml={3}
-                      mb={2}
-                      sx={{
-                        bgcolor: "#f0f4c3",
-                        borderRadius: 2,
-                        p: 2,
-                        boxShadow: 1,
-                        borderLeft: "4px solid #afb42b",
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        fontStyle: "italic",
-                        color: "rgba(0,0,0,0.6)",
-                      }}
-                    >
-                      <Typography>No departments added yet.</Typography>
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        onClick={() => (onAction ? onAction('add_department', { ministerIndex: idx, deptIndex: -1 }) : handleAddDepartment(idx, -1))}
+                    <div className="ml-6 mb-4 bg-yellow-100 p-4 border-l-4 border-yellow-500 rounded-xl shadow-md flex justify-between items-center italic text-gray-700">
+                      <span>No departments added yet.</span>
+                      <button
+                        className="flex items-center gap-1 px-3 py-1 border rounded border-yellow-500 text-yellow-500 hover:bg-yellow-100 cursor-pointer"
+                        onClick={() =>
+                          onAction &&
+                          onAction("add_department", {
+                            ministerIndex: idx,
+                            deptIndex: -1,
+                          })
+                        }
                         disabled={committing}
-                        sx={{ borderColor: "#afb42b", color: "#afb42b" }}
-                        aria-label="Add Department"
                       >
-                        ➕ Add Department
-                      </Button>
-                    </Box>
+                        <Plus size={16} className="inline-block" />
+                        <span className="inline-block">Add</span>
+                      </button>
+                    </div>
+
                   )}
                 </>
               )}
-            </Box>
+            </div>
           ))}
 
-          <Button
-            variant="contained"
-            color="success"
-            sx={{ mt: 3 }}
+          <button
             onClick={handleApproveCommit}
             disabled={committing}
+            className="px-4 py-2 bg-green-600 text-white rounded-xl shadow-lg hover:bg-green-700 mt-4 cursor-pointer"
           >
             {committing ? "Committing..." : "Approve & Commit Gazette"}
-          </Button>
-        </Box>
+          </button>
+        </div>
 
         {moveList.length > 0 && (
-          <Box
-            sx={{
-              flex: 1,
-              bgcolor: "#fafafa",
-              border: "1px solid #ddd",
-              p: 3,
-              borderRadius: 3,
-              boxShadow: "0 1px 4px rgba(0,0,0,0.1)",
-              height: "fit-content",
-              maxHeight: 300,
-              overflowY: "auto",
-            }}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
-              <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 600 }}>
-                Departments Marked as Moves
-              </Typography>
-            </Box>
+          <div className="flex-1 bg-gray-50 border border-gray-300 p-6 rounded-2xl shadow-md max-h-72 overflow-y-auto">
+            <h2 className="font-semibold mb-4 text-lg">Departments Marked as Moves</h2>
 
             {moveList.map(({ dName, prevMinistry, mName }, i) => (
-              <Box
+              <div
                 key={i}
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  backgroundColor: "#e8f0fe",
-                  borderRadius: 2,
-                  p: 1.2,
-                  mb: 1,
-                  boxShadow: "inset 0 0 5px rgba(25, 118, 210, 0.2)",
-                  transition: "background-color 0.2s",
-                  "&:hover": {
-                    backgroundColor: "#d0dffe",
-                  },
-                }}
+                className="flex items-center justify-between bg-blue-100 rounded-xl p-3 mb-2 shadow-inner hover:bg-blue-200 transition-colors"
               >
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                <span className="text-sm font-medium">
                   “{dName}” moved from <strong>{prevMinistry}</strong> to <strong>{mName}</strong>
-                </Typography>
-                <IconButton
-                  size="medium"
-                  color="error"
-                  onClick={() => (onAction ? onAction('toggle_move', { ministerName: mName, departmentName: dName }) : handleRemoveMove(mName, dName))}
-                  aria-label={`Remove move ${dName} from ${mName}`}
-                  sx={{ ml: 1 }}
-                  title="Remove this move"
+                </span>
+
+                <button
+                  onClick={() =>
+                    onAction &&
+                    onAction("toggle_move", {
+                      ministerName: mName,
+                      departmentName: dName,
+                    })
+                  }
+                  className="text-red-600 hover:text-red-800 ml-2 cursor-pointer"
                 >
-                  <RemoveIcon fontSize="medium" />
-                </IconButton>
-              </Box>
+                  <X />
+                </button>
+              </div>
             ))}
-          </Box>
+          </div>
         )}
-      </Box>
-    </Paper>
+      </div>
+    </div>
   );
 }

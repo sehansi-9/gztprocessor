@@ -1,99 +1,118 @@
-import { useState, useEffect } from 'react';
-import { Box, Button, Typography, Paper, Avatar, Divider } from '@mui/material';
-import AddGazette from './AddGazette';
-import TransactionPreview from './OrgTransactionPreview';
-import ErrorIcon from '@mui/icons-material/Error';
-import { fetchGazettesMeta, loadScopeState, handleGazetteCommittedShared, deriveLatestUpdatedState, handleFetchPrevious } from './shared/state';
-import { SearchBar, CollapsibleSection } from './shared/ui';
-import { initialPresidentsData } from './shared/data';
-
+import { useState, useEffect } from "react";
+import AddGazette from "./AddGazette";
+import TransactionPreview from "./OrgTransactionPreview";
+import { CollapsibleSection } from "./shared/ui";
+import {
+    fetchGazettesMeta,
+    loadScopeState,
+    handleGazetteCommittedShared,
+    deriveLatestUpdatedState,
+    handleFetchPrevious,
+} from "./shared/state";
+import { initialPresidentsData } from "./shared/data";
+import { CircleAlert } from "lucide-react";
 
 function highlightMatch(text, query) {
     if (!query) return text;
-    const regex = new RegExp(`(${query})`, 'gi');
-    return text.replace(regex, '<mark style="background-color: #ffe58f;">$1</mark>');
+    const regex = new RegExp(`(${query})`, "gi");
+    return text.replace(regex, '<mark class="bg-yellow-200">$1</mark>');
 }
 
 export default function StateTable() {
-    const [data, setData] = useState(JSON.parse(JSON.stringify({ presidents: initialPresidentsData })));
+    const [data, setData] = useState(
+        JSON.parse(JSON.stringify({ presidents: initialPresidentsData }))
+    );
     const [selectedPresidentIndex, setSelectedPresidentIndex] = useState(0);
     const [selectedGazetteIndex, setSelectedGazetteIndex] = useState(0);
-    const [searchQuery, setSearchQuery] = useState('');
+    const [searchQuery, setSearchQuery] = useState("");
     const [loading, setLoading] = useState(false);
     const [expanded, setExpanded] = useState(true);
     const [refreshFlag, setRefreshFlag] = useState(false);
-    const [gazetteWarnings, setGazetteWarnings] = useState(() => {
-        // Initially, no warnings
-        return data.presidents[selectedPresidentIndex]?.gazettes?.map(() => false) || [];
-    });
+
+    // Warnings stored per president index
+    const [gazetteWarnings, setGazetteWarnings] = useState({});
 
     const presidents = data.presidents || [];
     const selectedPresident = presidents[selectedPresidentIndex];
     const hasGazettes = selectedPresident?.gazettes?.length > 0;
-    const selectedGazette = hasGazettes ? selectedPresident.gazettes[selectedGazetteIndex] : null;
+    const selectedGazette = hasGazettes
+        ? selectedPresident.gazettes[selectedGazetteIndex]
+        : null;
 
-    const filteredMinisters = selectedGazette?.ministers?.filter((minister) => {
-        const query = searchQuery.toLowerCase();
-        return (
-            minister.name.toLowerCase().includes(query) ||
-            minister.departments.some((d) => d.toLowerCase().includes(query))
-        );
-    }) || [];
+    const filteredMinisters =
+        selectedGazette?.ministers?.filter((minister) => {
+            const query = searchQuery.toLowerCase();
+            return (
+                minister.name.toLowerCase().includes(query) ||
+                minister.departments.some((d) => d.toLowerCase().includes(query))
+            );
+        }) || [];
 
-   useEffect(() => {
-    const loadState = async () => {
-        const currentPresident = data.presidents[selectedPresidentIndex];
-        const currentGazette = currentPresident?.gazettes?.[selectedGazetteIndex];
-        if (!currentGazette) return;
+    // Load ministers for selected gazette
+    useEffect(() => {
+        const loadState = async () => {
+            const currentGazette =
+                selectedPresident?.gazettes?.[selectedGazetteIndex];
+            if (!currentGazette || currentGazette.ministers != null) return;
 
-        if (currentGazette.ministers !== null && currentGazette.ministers !== undefined) return;
+            setLoading(true);
+            try {
+                const backendMinisters = await loadScopeState(
+                    "mindep",
+                    currentGazette.date,
+                    currentGazette.number
+                );
 
-        setLoading(true);
-        try {
-            const backendMinisters = await loadScopeState('mindep', currentGazette.date, currentGazette.number);
-            const updatedData = JSON.parse(JSON.stringify(data));
+                const updatedData = JSON.parse(JSON.stringify(data));
 
-            if (backendMinisters?.length > 0) {
-                updatedData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].ministers = backendMinisters;
-            } else {
-                if (selectedGazetteIndex > 0) {
-                    // previous gazette of the same president
-                    const prevMinisters = currentPresident.gazettes[selectedGazetteIndex - 1]?.ministers || [];
-                    updatedData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].ministers = prevMinisters;
-                } else if (selectedPresidentIndex > 0) {
-                    // first gazette of this president, assign last ministers from previous president
-                    const prevPresident = data.presidents[selectedPresidentIndex - 1];
-                    const lastGazette = prevPresident.gazettes?.[prevPresident.gazettes.length - 1];
-                    const prevMinisters = lastGazette?.ministers || [];
-                    updatedData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].ministers = prevMinisters;
+                if (backendMinisters?.length > 0) {
+                    updatedData.presidents[selectedPresidentIndex].gazettes[
+                        selectedGazetteIndex
+                    ].ministers = backendMinisters;
                 } else {
-                    // no previous president, no previous gazette
-                    updatedData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].ministers = [];
+                    // fallback to previous gazette's ministers
+                    let prevMinisters = [];
+                    if (selectedGazetteIndex > 0) {
+                        prevMinisters =
+                            selectedPresident.gazettes[selectedGazetteIndex - 1]?.ministers ||
+                            [];
+                    } else if (selectedPresidentIndex > 0) {
+                        const prevPresident = data.presidents[selectedPresidentIndex - 1];
+                        const lastGazette =
+                            prevPresident.gazettes?.[prevPresident.gazettes.length - 1];
+                        prevMinisters = lastGazette?.ministers || [];
+                    }
+                    updatedData.presidents[selectedPresidentIndex].gazettes[
+                        selectedGazetteIndex
+                    ].ministers = prevMinisters;
                 }
+
+                setData(updatedData);
+            } catch (err) {
+                console.warn("Failed to fetch state:", err);
+            } finally {
+                setLoading(false);
             }
+        };
 
-            setData(updatedData);
-        } catch (err) {
-            console.warn("Failed to fetch state:", err);
-        } finally {
-            setLoading(false);
-        }
-    };
+        loadState();
+    }, [data, selectedPresidentIndex, selectedGazetteIndex, refreshFlag]);
 
-    loadState();
-}, [data, selectedPresidentIndex, selectedGazetteIndex, refreshFlag]);
-
-
+    // Fetch gazettes for the selected president
     useEffect(() => {
         const fetchGazettes = async () => {
             if (!selectedPresident) return;
-            if (selectedPresident.gazettes && selectedPresident.gazettes.length > 0) return;
+            if (selectedPresident.gazettes?.length > 0) return;
 
             const startDate = selectedPresident.created;
-            const endDate = selectedPresident.endDate || new Date().toISOString().split("T")[0]; // today if still in office
+            const endDate = selectedPresident.endDate || new Date().toISOString().split("T")[0];
 
             try {
-                const { gazettes, warnings } = await fetchGazettesMeta('mindep', startDate, endDate);
+                const { gazettes, warnings } = await fetchGazettesMeta(
+                    "mindep",
+                    startDate,
+                    endDate
+                );
 
                 setData(prev => {
                     const updated = JSON.parse(JSON.stringify(prev));
@@ -101,7 +120,10 @@ export default function StateTable() {
                     return updated;
                 });
 
-                setGazetteWarnings(warnings);
+                setGazetteWarnings(prev => ({
+                    ...prev,
+                    [selectedPresidentIndex]: warnings,
+                }));
             } catch (err) {
                 console.error("Failed to fetch gazettes:", err);
             }
@@ -110,216 +132,182 @@ export default function StateTable() {
         fetchGazettes();
     }, [selectedPresidentIndex]);
 
+    // Ensure warnings exist for all gazettes (handles switching presidents or new gazettes)
+    useEffect(() => {
+        if (!selectedPresident) return;
+
+        const gazettes = selectedPresident.gazettes || [];
+        setGazetteWarnings(prev => {
+            const currentWarnings = prev[selectedPresidentIndex] || [];
+            const updatedWarnings = gazettes.map((_, idx) => currentWarnings[idx] ?? false);
+            return {
+                ...prev,
+                [selectedPresidentIndex]: updatedWarnings,
+            };
+        });
+    }, [selectedPresidentIndex, selectedPresident?.gazettes]);
 
     const handleGazetteCommitted = (committedIndex) => {
-        setGazetteWarnings(() => handleGazetteCommittedShared(data, selectedPresidentIndex, committedIndex));
+        setGazetteWarnings(prev => ({
+            ...prev,
+            [selectedPresidentIndex]: handleGazetteCommittedShared(
+                data,
+                selectedPresidentIndex,
+                committedIndex
+            ),
+        }));
     };
 
     const getLatestUpdatedState = () => {
-        const updated = deriveLatestUpdatedState(data, selectedPresidentIndex, selectedGazetteIndex, 'ministers');
+        const updated = deriveLatestUpdatedState(
+            data,
+            selectedPresidentIndex,
+            selectedGazetteIndex,
+            "ministers"
+        );
         setData(updated);
-    }
+    };
 
     return (
-        <Box p={4} sx={{ maxWidth: '1000px', mx: 'auto' }}>
-            <Typography variant="h4" gutterBottom fontWeight="bold">Org State</Typography>
-            <Divider sx={{ my: 3 }} />
+        <div className="p-4 max-w-[1000px] mx-auto">
+            <h2 className="text-2xl font-bold mb-3">Org State</h2>
+            <div className="border-b my-4" />
 
             {/* Presidents */}
             {presidents.length === 0 ? (
-                <>
-                    <Typography variant="body1" color="text.secondary">⚠️ No presidents available.</Typography>
-                    <Button> Add President </Button>
-                </>
+                <div>
+                    <p className="text-gray-500">⚠️ No presidents available.</p>
+                    <button className="px-3 py-1 border rounded mt-2">Add President</button>
+                </div>
             ) : (
-                <Box sx={{ maxWidth: '100%', overflow: 'hidden', mb: 4 }}>
-                    {/* SCROLLER: only X scrolls, with comfy side padding */}
-                    <Box
-                        sx={{
-                            overflowX: 'auto',
-                            overflowY: 'hidden',
-                            px: 1,
-                            py: 1,
-                            scrollbarWidth: 'none', // Firefox
-                            '&::-webkit-scrollbar': {
-                                display: 'none', // Chrome, Safari
-                            },
-                        }}
-                    >
-                        {/* TRACK: actual content row */}
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                gap: 8,
-                                alignItems: 'flex-start',
-                                width: 'max-content',
-                                position: 'relative',
-                                // soft spacers at both ends so names aren’t cut at edges
-                                '&::before, &::after': {
-                                    content: '""',
-                                    display: 'block',
-                                    
-                                },
-                            }}
-                        >
+                <div className="overflow-hidden max-w-full mb-4">
+                    <div className="overflow-x-auto overflow-y-hidden px-1 py-1 pt-3 scrollbar-hide">
+                        <div className="flex gap-8 items-start w-max relative">
                             {presidents.map((pres, idx) => (
-                                <Box
+                                <div
                                     key={idx}
                                     onClick={() => {
                                         setSelectedPresidentIndex(idx);
                                         setSelectedGazetteIndex(0);
                                     }}
-                                    sx={{
-                                        display: "flex",
-                                        flexDirection: "column",
-                                        alignItems: "center",
-                                        textAlign: "center",
-                                        cursor: "pointer",
-                                        transform: idx === selectedPresidentIndex ? "scale(1.5)" : "scale(1)",
-                                        transformOrigin: "center top",
-                                        transition: "transform 0.3s",
-                                        minWidth: 80,
-                                        overflowY: 'hidden',
-                                        paddingBottom: 4,
-                                    }}
+                                    className={`flex flex-col items-center text-center cursor-pointer pb-4 transform transition-transform duration-300 ${idx === selectedPresidentIndex ? "scale-120" : "scale-80"
+                                        }`}
                                 >
-                                    <Avatar
+                                    <img
                                         src={pres.imageUrl}
-                                        sx={{
-                                            width: 36,
-                                            height: 36,
-                                            mb: 1,
-                                            boxShadow: idx === selectedPresidentIndex ? 4 : 1,
-                                        }}
+                                        alt={pres.name}
+                                        className={`w-10 h-10 mb-1 rounded-full shadow ${idx === selectedPresidentIndex ? "shadow-lg" : "shadow"
+                                            }`}
                                     />
-                                    <Typography variant="body2" fontWeight="medium" noWrap>
-                                        {pres.name}
-                                    </Typography>
-                                    <Typography variant="caption" color="text.secondary">
-                                        {pres.created ? `${pres.created.split('-')[0]} - ${pres.endDate?.split('-')[0] || 'Present'}` : 'N/A'}
-
-                                    </Typography>
-                                </Box>
+                                    <span className="font-medium truncate">{pres.name}</span>
+                                    <span className="text-xs text-gray-500">
+                                        {pres.created
+                                            ? `${pres.created.split("-")[0]} - ${pres.endDate?.split("-")[0] || "Present"
+                                            }`
+                                            : "N/A"}
+                                    </span>
+                                </div>
                             ))}
-                        </Box>
-                    </Box>
-                </Box>
-
+                        </div>
+                    </div>
+                </div>
             )}
-
 
             {/* Gazette Tabs */}
             {hasGazettes ? (
                 <>
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            overflowX: 'auto',
-                            whiteSpace: 'nowrap',
-                            mb: 3,
-                            gap: 2,
-                            paddingBottom: 1,
-                        }}
-                    >
+                    <div className="flex overflow-x-auto whitespace-nowrap mb-3 gap-2 pb-1 pt-3">
                         {selectedPresident.gazettes.map((gazette, gIdx) => (
-                            <Box
-                                key={gIdx}
-                                sx={{ display: 'inline-block', mr: 2, position: 'relative' }}
-
-                            >
-                                <Paper
-                                    elevation={gIdx === selectedGazetteIndex ? 6 : 1}
+                            <div key={gIdx} className="relative inline-block mr-2">
+                                <div
                                     onClick={() => setSelectedGazetteIndex(gIdx)}
-                                    sx={{
-                                        px: 2,
-                                        py: 1,
-                                        cursor: 'pointer',
-                                        borderRadius: '12px',
-                                        border: gIdx === selectedGazetteIndex ? '2px solid #1976d2' : '1px solid #ddd',
-                                        backgroundColor: gIdx === selectedGazetteIndex ? '#e0e8f0ff' : 'white',
-                                        display: 'inline-block',
-                                        backgroundColor: gazette.committed ? '#cce8baff' : '#e7c6c6ff'
-                                    }}
+                                    className={`px-3 py-2 cursor-pointer rounded-lg border ${gIdx === selectedGazetteIndex
+                                            ? "border-blue-600 shadow-md"
+                                            : "border-gray-300"
+                                        } ${gazette.committed ? "bg-green-200" : "bg-red-200"}`}
                                 >
-                                    <Typography variant="body2" fontWeight="medium">
-                                        {gazette.number}
-                                    </Typography>
-                                    <Typography variant="caption" color="text.secondary">
-                                        {gazette.date}
-                                    </Typography>
-                                </Paper>
+                                    <div className="font-medium text-sm">{gazette.number}</div>
+                                    <div className="text-xs text-gray-500">{gazette.date}</div>
+                                </div>
 
-                                {/* Warning icon for gazettes with warnings */}
-                                {gazetteWarnings[gIdx] && (
-                                    <Box
-                                        sx={{
-                                            position: 'absolute',
-                                            top: 1,   // lifted higher
-                                            right: -3, // pushed outwards
-                                            backgroundColor: 'white', // white circle background
-                                            borderRadius: '50%',
-                                            width: 12,
-                                            height: 12,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            pointerEvents: 'none',
-                                        }}
+                                {gazetteWarnings[selectedPresidentIndex]?.[gIdx] && (
+                                    <div
                                         title="This gazette must be redone because of earlier changes"
+                                        className="absolute -top-1 -right-1 w-3 h-3 bg-white rounded-full flex items-center justify-center pointer-events-none"
                                     >
-                                        <ErrorIcon sx={{ fontSize: 17, color: '#d32f2f' }} />
-                                    </Box>
-
+                                        <CircleAlert size={14} className="text-red-600" />
+                                    </div>
                                 )}
-
-                            </Box>
+                            </div>
                         ))}
 
                         <AddGazette
-                            onAdd={({ gazetteNumber, gazetteDate, gazetteType, transactions, adds, moves, terminates }) => {
+                            onAdd={({
+                                gazetteNumber,
+                                gazetteDate,
+                                gazetteType,
+                                transactions,
+                                adds,
+                                moves,
+                                terminates,
+                            }) => {
                                 const newGazette = {
                                     number: gazetteNumber,
                                     date: gazetteDate,
                                     gazette_format: gazetteType,
                                     ministers: null,
-                                    // If initial, use transactions; if amendment, use the trio
-                                    transactions: gazetteType === 'initial' ? transactions : undefined,
-                                    adds: gazetteType === 'amendment' ? adds || [] : [],
-                                    moves: gazetteType === 'amendment' ? moves || [] : [],
-                                    terminates: gazetteType === 'amendment' ? terminates || [] : [],
+                                    transactions:
+                                        gazetteType === "initial" ? transactions : undefined,
+                                    adds: gazetteType === "amendment" ? adds || [] : [],
+                                    moves: gazetteType === "amendment" ? moves || [] : [],
+                                    terminates: gazetteType === "amendment" ? terminates || [] : [],
                                 };
 
                                 const updatedData = JSON.parse(JSON.stringify(data));
-                                updatedData.presidents[selectedPresidentIndex].gazettes.push(newGazette);
-                                const newGazetteIndex = updatedData.presidents[selectedPresidentIndex].gazettes.length - 1;
+                                updatedData.presidents[selectedPresidentIndex].gazettes.push(
+                                    newGazette
+                                );
+                                const newGazetteIndex =
+                                    updatedData.presidents[selectedPresidentIndex].gazettes.length - 1;
 
                                 setData(updatedData);
 
-                                setGazetteWarnings((prevWarnings) => {
-                                    const hasWarnings = prevWarnings.some((w) => w === true);
-                                    return [...prevWarnings, hasWarnings]; // append true if any warning exists, else false
-                                });
+                                setGazetteWarnings(prev => ({
+                                    ...prev,
+                                    [selectedPresidentIndex]: [
+                                        ...(prev[selectedPresidentIndex] || []),
+                                        false,
+                                    ],
+                                }));
 
-                                setSelectedGazetteIndex(newGazetteIndex); // auto-switch to new gazette
+                                setSelectedGazetteIndex(newGazetteIndex);
                             }}
                         />
-                    </Box>
+                    </div>
 
                     <CollapsibleSection
                         expanded={expanded}
                         setExpanded={setExpanded}
-                        title={<Typography variant="h6">Current State</Typography>}
+                        title="Current State"
                         type="ministers"
                         searchQuery={searchQuery}
                         loading={loading}
                         selectedGazette={selectedGazette}
+                        setSearchQuery={setSearchQuery}
                         filteredMinisters={filteredMinisters}
-                        gazetteWarnings={gazetteWarnings}
+                        gazetteWarnings={gazetteWarnings[selectedPresidentIndex]}
                         selectedGazetteIndex={selectedGazetteIndex}
                         getLatestUpdatedState={getLatestUpdatedState}
                         highlightMatch={highlightMatch}
-                        SearchBar={SearchBar}
-                         onFetchPrevious={() => handleFetchPrevious("ministers", selectedPresidentIndex, data, selectedGazetteIndex, setData)}
+                        onFetchPrevious={() =>
+                            handleFetchPrevious(
+                                "ministers",
+                                selectedPresidentIndex,
+                                data,
+                                selectedGazetteIndex,
+                                setData
+                            )
+                        }
                     />
 
                     <TransactionPreview
@@ -337,7 +325,6 @@ export default function StateTable() {
                                     ? selectedGazette.transactions.moves
                                     : []
                         }
-
                         adds={
                             Array.isArray(selectedGazette?.adds)
                                 ? selectedGazette.adds
@@ -360,32 +347,12 @@ export default function StateTable() {
                         setRefreshFlag={setRefreshFlag}
                         onGazetteCommitted={handleGazetteCommitted}
                     />
-
                 </>
             ) : (
-                <Box
-                    sx={{
-                        display: 'flex',
-                        overflowX: 'auto',
-                        whiteSpace: 'nowrap',
-                        mb: 3,
-                        gap: 2,
-                        paddingBottom: 1,
-                    }}
-                >
-                    <Typography
-                        sx={{
-                            px: 2,
-                            py: 1,
-                            cursor: 'pointer',
-                            borderRadius: '12px',
-                            height: '40px',
-                            display: 'inline-block',
-
-                        }}
-                        variant="body1" color="text.secondary">
+                <div className="flex overflow-x-auto whitespace-nowrap mb-3 gap-2 pb-1">
+                    <div className="px-2 py-1 cursor-pointer rounded-lg inline-block h-10 flex items-center">
                         No gazettes available for <strong>{selectedPresident.name}</strong>.
-                    </Typography>
+                    </div>
                     <AddGazette
                         onAdd={({ gazetteNumber, gazetteDate, gazetteType, transactions, adds, moves, terminates }) => {
                             const newGazette = {
@@ -393,11 +360,10 @@ export default function StateTable() {
                                 date: gazetteDate,
                                 gazette_format: gazetteType,
                                 ministers: null,
-                                // If initial, use transactions; if amendment, use the trio
-                                transactions: gazetteType === 'initial' ? transactions : undefined,
-                                adds: gazetteType === 'amendment' ? adds || [] : [],
-                                moves: gazetteType === 'amendment' ? moves || [] : [],
-                                terminates: gazetteType === 'amendment' ? terminates || [] : [],
+                                transactions: gazetteType === "initial" ? transactions : undefined,
+                                adds: gazetteType === "amendment" ? adds || [] : [],
+                                moves: gazetteType === "amendment" ? moves || [] : [],
+                                terminates: gazetteType === "amendment" ? terminates || [] : [],
                             };
 
                             const updatedData = JSON.parse(JSON.stringify(data));
@@ -406,17 +372,19 @@ export default function StateTable() {
 
                             setData(updatedData);
 
-                            setGazetteWarnings((prevWarnings) => {
-                                const hasWarnings = prevWarnings.some((w) => w === true);
-                                return [...prevWarnings, hasWarnings]; // append true if any warning exists, else false
-                            });
+                            setGazetteWarnings(prev => ({
+                                ...prev,
+                                [selectedPresidentIndex]: [
+                                    ...(prev[selectedPresidentIndex] || []),
+                                    false,
+                                ],
+                            }));
 
-                            setSelectedGazetteIndex(newGazetteIndex); // auto-switch to new gazette
+                            setSelectedGazetteIndex(newGazetteIndex);
                         }}
                     />
-                </Box>
+                </div>
             )}
-        </Box>
-
+        </div>
     );
 }

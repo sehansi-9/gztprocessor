@@ -1,7 +1,8 @@
 // shared helpers to build and trigger CSV downloads
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 export const buildCsvUrl = (gazetteNumber, dateStr, scope, fileType) => {
-    return `http://localhost:8000/download/${gazetteNumber}/${dateStr}/${scope}/${fileType}`;
+    return `${BACKEND_URL}/download/${gazetteNumber}/${dateStr}/${scope}/${fileType}`;
 };
 
 export const triggerDownload = (url, suggestedFileName) => {

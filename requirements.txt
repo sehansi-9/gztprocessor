@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+# psycopg2-binary used as precompiled psycopg2 for Docker
+psycopg2-binary
+python-dotenv
+nltk
+rapidfuzz
