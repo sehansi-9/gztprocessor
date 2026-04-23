@@ -27,7 +27,10 @@ def get_contents_of_person_gazette(gazette_number: str, date: str):
         trans_database.create_record(gazette_number,"person","-", date)
         return transactions
     except FileNotFoundError:
-        return {"error": f"Gazette file for {gazette_number}, {date} not found."}
+        # Create a record even if file is missing to allow starting from scratch
+        empty_data = {"transactions": {"moves": [], "adds": [], "terminates": [], "renames": []}}
+        trans_database.create_record(gazette_number, "person", "-", date, empty_data)
+        return empty_data
 
 
 @person_router.post("/person/{date}/{gazette_number}")

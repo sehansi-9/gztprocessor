@@ -91,7 +91,39 @@ export default function PersonState() {
 
     loadState();
 }, [data, selectedPresidentIndex, selectedGazetteIndex, refreshFlag]);
-;
+
+// Automatically load draft transactions if they are missing
+useEffect(() => {
+    const loadDraft = async () => {
+        const currentGazette = selectedPresident?.gazettes?.[selectedGazetteIndex];
+        if (!currentGazette || currentGazette.committed) return;
+        
+        // For persons, we check if we already loaded them (e.g. non-empty or flagged)
+        if (currentGazette._draftLoaded) return;
+
+        try {
+            const { fetchTransactions } = await import('./shared/api');
+            const res = await fetchTransactions(currentGazette.number);
+            if (res.data) {
+                const updatedData = JSON.parse(JSON.stringify(data));
+                const g = updatedData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex];
+                
+                const saved = res.data;
+                const inner = saved.transactions || saved;
+                g.adds = inner.adds || [];
+                g.moves = inner.moves || [];
+                g.terminates = inner.terminates || [];
+                g.renames = inner.renames || [];
+                g._draftLoaded = true;
+
+                setData(updatedData);
+            }
+        } catch (err) {
+            console.warn("Failed to fetch draft transactions:", err);
+        }
+    };
+    loadDraft();
+}, [selectedPresidentIndex, selectedGazetteIndex, selectedGazette?.number]);
 
     useEffect(() => {
         const fetchGazettes = async () => {
@@ -388,25 +420,19 @@ export default function PersonState() {
                                         </Box>
                                     )}
 
-                        {!(
-                            (selectedGazette.adds?.length === 0) &&
-                            (selectedGazette.moves?.length === 0) &&
-                            (selectedGazette.terminates?.length === 0)
-                        ) && (
-                                <PersonPreview
-                                    adds={selectedGazette.adds || []}
-                                    moves={selectedGazette.moves || []}
-                                    terminates={selectedGazette.terminates || []}
-                                    selectedGazetteIndex={selectedGazetteIndex}
-                                    selectedPresidentIndex={selectedPresidentIndex}
-                                    data={data}
-                                    setData={setData}
-                                    setRefreshFlag={setRefreshFlag}
-                                    handleGazetteCommitted={handleGazetteCommitted}
-                                    handleSave={handleSave}
-                                    fetching={fetching}
-                                />
-                            )}
+                        <PersonPreview
+                            adds={selectedGazette.adds || []}
+                            moves={selectedGazette.moves || []}
+                            terminates={selectedGazette.terminates || []}
+                            selectedGazetteIndex={selectedGazetteIndex}
+                            selectedPresidentIndex={selectedPresidentIndex}
+                            data={data}
+                            setData={setData}
+                            setRefreshFlag={setRefreshFlag}
+                            handleGazetteCommitted={handleGazetteCommitted}
+                            handleSave={handleSave}
+                            fetching={fetching}
+                        />
                     </Box>
 
                 </>

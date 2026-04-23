@@ -58,14 +58,16 @@ const TransactionPreview = ({
         const updatedData = JSON.parse(JSON.stringify(data));
         let changed = false;
 
-        updatedData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].transactions.forEach(minister => {
-            minister.departments.forEach(dept => {
-                if (dept.previous_ministry && dept.previous_ministry.trim() && !dept.show_previous_ministry) {
-                    dept.show_previous_ministry = true;
-                    changed = true;
-                }
+        if (Array.isArray(updatedData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].transactions)) {
+            updatedData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].transactions.forEach(minister => {
+                minister.departments.forEach(dept => {
+                    if (dept.previous_ministry && dept.previous_ministry.trim() && !dept.show_previous_ministry) {
+                        dept.show_previous_ministry = true;
+                        changed = true;
+                    }
+                });
             });
-        });
+        }
 
         if (changed) {
             setData(updatedData);
@@ -323,7 +325,7 @@ const TransactionPreview = ({
             )}
 
 
-            {transactions.length > 0 && selectedGazetteFormat == 'initial' && (
+            {selectedGazetteFormat === 'initial' && (
                 <InitialPreview
                     transactions={transactions}
                     expandedMinisters={expandedMinisters}
@@ -335,43 +337,41 @@ const TransactionPreview = ({
                     committing={committing}
                     fetching={fetching}
                 />
-
             )}
 
-            {selectedGazetteFormat === 'amendment' &&
-                (adds.length > 0 || terminates.length > 0 || moves.length > 0) && (
-                    <AmendmentPreview
-                        adds={adds}
-                        terminates={terminates}
-                        moves={moves}
-                        handleChange={handleChange}
-                        handleAddSection={handleAddSection}
-                        handleDeleteSection={handleDeleteSection}
-                        handleApproveCommit={async () => {
-                            // Reuse the same finalization logic
-                            setCommitting(true);
-                            const payload = buildOrgAmendmentPayload(adds, moves, terminates);
-                            try {
-                                await commitMindepAmendment(gazette.date, gazette.number, payload);
-                                const newData = JSON.parse(JSON.stringify(data));
-                                newData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].ministers = null;
-                                newData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].committed = true;
-                                setData(newData);
-                                setRefreshFlag(prev => !prev);
-                                alert('✅ Gazette committed successfully! The data will refresh from backend.');
-                                handleSave();
-                                if (onGazetteCommitted) onGazetteCommitted(selectedGazetteIndex);
-                            } catch (error) {
-                                console.error('Error committing amendment:', error);
-                                alert('❌ Failed to commit amendment. Please try again.');
-                            } finally {
-                                setCommitting(false);
-                            }
-                        }}
-                        committing={committing}
-                        fetching={fetching}
-                    />
-                )}
+            {selectedGazetteFormat === 'amendment' && (
+                <AmendmentPreview
+                    adds={adds}
+                    terminates={terminates}
+                    moves={moves}
+                    handleChange={handleChange}
+                    handleAddSection={handleAddSection}
+                    handleDeleteSection={handleDeleteSection}
+                    handleApproveCommit={async () => {
+                        // Reuse the same finalization logic
+                        setCommitting(true);
+                        const payload = buildOrgAmendmentPayload(adds, moves, terminates);
+                        try {
+                            await commitMindepAmendment(gazette.date, gazette.number, payload);
+                            const newData = JSON.parse(JSON.stringify(data));
+                            newData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].ministers = null;
+                            newData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex].committed = true;
+                            setData(newData);
+                            setRefreshFlag(prev => !prev);
+                            alert('✅ Gazette committed successfully! The data will refresh from backend.');
+                            handleSave();
+                            if (onGazetteCommitted) onGazetteCommitted(selectedGazetteIndex);
+                        } catch (error) {
+                            console.error('Error committing amendment:', error);
+                            alert('❌ Failed to commit amendment. Please try again.');
+                        } finally {
+                            setCommitting(false);
+                        }
+                    }}
+                    committing={committing}
+                    fetching={fetching}
+                />
+            )}
 
         </Box>
     );

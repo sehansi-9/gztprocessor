@@ -32,14 +32,14 @@ export const buildOrgAmendmentPayload = (adds, moves, terminates) => {
                 type: 'ADD',
                 department: item.department,
                 to_ministry: item.to_ministry,
-                position: Number(item.position) || 0,
+                position: item.position ? Number(item.position) : null,
             })),
             moves: filteredMoves.map(item => ({
                 type: 'MOVE',
                 department: item.department,
                 from_ministry: item.from_ministry,
                 to_ministry: item.to_ministry,
-                position: Number(item.position) || 0,
+                position: item.position ? Number(item.position) : null,
             })),
             terminates: filteredTerminates.map(item => ({
                 type: 'TERMINATE',

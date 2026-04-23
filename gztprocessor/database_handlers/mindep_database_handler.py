@@ -92,7 +92,7 @@ def apply_transactions_to_db(gazette_number: str, date_str: str, transactions: d
             t = tx["type"]
             dept = tx["department"]
 
-            if t == "MOVE":
+            if (t == "MOVE"):
                 from_min = tx["from_ministry"]
                 to_min = tx["to_ministry"]
                 pos = tx.get("position")
@@ -100,7 +100,7 @@ def apply_transactions_to_db(gazette_number: str, date_str: str, transactions: d
                     print(f"⚠️ {dept} not found in {from_min}")
                     continue
                 ministry_depts[from_min].remove(dept)
-                if pos is not None:
+                if pos:
                     insert_at = max(pos - 1, 0)
                     ministry_depts[to_min].insert(insert_at, dept)
                 else:
@@ -111,7 +111,7 @@ def apply_transactions_to_db(gazette_number: str, date_str: str, transactions: d
                 pos = tx.get("position")
                 if dept in ministry_depts[to_min]:
                     continue
-                if pos is not None:
+                if pos:
                     insert_at = max(pos - 1, 0)
                     ministry_depts[to_min].insert(insert_at, dept)
                 else:

@@ -28,7 +28,9 @@ def get_contents_of_initial_gazette(gazette_number: str, date: str):
         trans_database.create_record(gazette_number,"mindep","initial", date)
         return data
     except FileNotFoundError:
-        return {"error": f"Gazette file for {gazette_number}, {date} not found."}
+        # Create a record even if file is missing to allow starting from scratch
+        trans_database.create_record(gazette_number, "mindep", "initial", date, [])
+        return []
     except ValueError as e:
         return  {"error": f"Initial Gazette file for {gazette_number}, {date} not found."}
 
@@ -58,7 +60,10 @@ def get_contents_of_amendment_gazette(gazette_number: str, date: str):
         transactions = mindep_gazette_processor.process_amendment_gazette(gazette_number, date, data)
         return transactions
     except FileNotFoundError:
-        return {"error": f"Gazette file for {gazette_number}, {date} not found."}
+        # Create a record even if file is missing to allow starting from scratch
+        empty_data = {"transactions": {"moves": [], "adds": [], "terminates": []}}
+        trans_database.create_record(gazette_number, "mindep", "amendment", date, empty_data)
+        return empty_data
     except ValueError:
         return {"error": f"Amendment Gazette file for {gazette_number}, {date} not found."}
 

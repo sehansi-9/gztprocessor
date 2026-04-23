@@ -1,15 +1,11 @@
--- schema.sql
-DROP TABLE IF EXISTS department;
-DROP TABLE IF EXISTS ministry;
-
-CREATE TABLE ministry (
+CREATE TABLE IF NOT EXISTS ministry (
     id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     gazette_number TEXT NOT NULL,
     date TEXT NOT NULL
 );
 
-CREATE TABLE department (
+CREATE TABLE IF NOT EXISTS department (
     id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     ministry_id INTEGER NOT NULL,

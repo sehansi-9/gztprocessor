@@ -1,18 +1,19 @@
 import json
 from gztprocessor.db_connections.db_trans import get_connection 
 
-def create_record(gazette_number: str, gazette_type: str, gazette_format: str, gazette_date: str):
+def create_record(gazette_number: str, gazette_type: str, gazette_format: str, gazette_date: str, data_json: dict = None):
     with get_connection() as conn:
         cur = conn.cursor()
+        transactions_val = json.dumps(data_json) if data_json is not None else '[]'
         cur.execute(
             """
-            INSERT INTO transactions (gazette_number, gazette_type, gazette_format, gazette_date)
-            SELECT %s, %s, %s, %s
+            INSERT INTO transactions (gazette_number, gazette_type, gazette_format, gazette_date, transactions)
+            SELECT %s, %s, %s, %s, %s
             WHERE NOT EXISTS (
                 SELECT 1 FROM transactions WHERE gazette_number = %s
             )
             """,
-            (gazette_number, gazette_type, gazette_format, gazette_date, gazette_number)
+            (gazette_number, gazette_type, gazette_format, gazette_date, transactions_val, gazette_number)
         )
         conn.commit()
 

@@ -1,14 +1,11 @@
-DROP TABLE IF EXISTS portfolio;
-DROP TABLE IF EXISTS person;
-
-CREATE TABLE person (
+CREATE TABLE IF NOT EXISTS person (
     id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     gazette_number TEXT NOT NULL,
     date TEXT NOT NULL
 );
 
-CREATE TABLE portfolio (
+CREATE TABLE IF NOT EXISTS portfolio (
     id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     position TEXT NOT NULL,

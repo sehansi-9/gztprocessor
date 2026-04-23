@@ -98,6 +98,40 @@ export default function StateTable() {
         loadState();
     }, [data, selectedPresidentIndex, selectedGazetteIndex, refreshFlag]);
 
+    // Automatically load draft transactions if they are missing
+    useEffect(() => {
+        const loadDraft = async () => {
+            const currentGazette = selectedPresident?.gazettes?.[selectedGazetteIndex];
+            if (!currentGazette || currentGazette.committed || currentGazette.transactions !== null) return;
+
+            try {
+                const { fetchTransactions } = await import('./shared/api');
+                const res = await fetchTransactions(currentGazette.number);
+                if (res.data) {
+                    const updatedData = JSON.parse(JSON.stringify(data));
+                    const g = updatedData.presidents[selectedPresidentIndex].gazettes[selectedGazetteIndex];
+                    
+                    // The backend returns the whole saved object or empty template
+                    const saved = res.data;
+                    if (currentGazette.gazette_format === 'initial') {
+                        g.transactions = Array.isArray(saved) ? saved : (saved.transactions || []);
+                    } else {
+                        // Amendments often have nested transactions object from legacy code
+                        const inner = saved.transactions || saved;
+                        g.adds = inner.adds || [];
+                        g.moves = inner.moves || [];
+                        g.terminates = inner.terminates || [];
+                        g.transactions = saved; 
+                    }
+                    setData(updatedData);
+                }
+            } catch (err) {
+                console.warn("Failed to fetch draft transactions:", err);
+            }
+        };
+        loadDraft();
+    }, [selectedPresidentIndex, selectedGazetteIndex, selectedGazette?.number]);
+
     // Fetch gazettes for the selected president
     useEffect(() => {
         const fetchGazettes = async () => {
