@@ -54,30 +54,44 @@ or
 
 ## Running the full project with frontend
 
-Fork the repository on GitHub to your own account.
+1. Fork the repository on GitHub to your own account.
 
-Clone your fork locally and navigate into the project folder:
+2. Clone your fork locally and navigate into the project folder:
 
 ```bash
 git clone https://github.com/<your-username>/gztprocessor.git
 cd gztprocessor
 ```
-2. Install Python Dependencies
 
-Install the required Python packages for both core functionality and API support:
-```bash
-python -m pip install --upgrade pip
-python -m pip install nltk rapidfuzz fastapi uvicorn
+3. Setup Environment Variables
+
+Before running the application, you need to set up the environment variables for both the backend and frontend.
+
+**Backend (`.env` in the root folder `gztprocessor/`)**
+Create a `.env` file in the root directory with the following variables:
+```env
+DB_URL="postgresql://<username>:<password>@<host>/<database>"
+FRONTEND_URL="http://localhost:5173"
 ```
-3. Run the FastAPI Backend
 
-Start the backend server:
+**Frontend (`.env` in the `gztp-frontend/` folder)**
+Create a `.env` file inside the `gztp-frontend/` directory with the following variable:
+```env
+VITE_BACKEND_URL="http://127.0.0.1:8000"
+```
+
+4. Install Python Dependencies & Run the Backend
+
+It is recommended to use a virtual environment. From the root `gztprocessor/` folder:
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 uvicorn main:app --reload
 ```
-The API will be available at http://127.0.0.1:8000
+The backend API will be available at http://127.0.0.1:8000
 
-4. Setup and Run the Frontend
+5. Setup and Run the Frontend
 
 Open a new terminal, navigate to the frontend folder, install dependencies, and start the development server:
 ```bash
